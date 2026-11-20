@@ -1,0 +1,16 @@
+services:
+  commerce:
+    build: .
+    container_name: nexora-demo-commerce
+    ports:
+      - "18080:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: sqlite:////srv/app/data/commerce.db
+      OTEL_SERVICE_NAME: nexora-demo-commerce
+    volumes:
+      - commerce-data:/srv/app/data
+    restart: unless-stopped
+volumes:
+  commerce-data:

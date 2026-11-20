@@ -1,0 +1,16 @@
+# Illustrative metadata only; adapt to your actual Nexora/Team 4 catalog contract.
+service:
+  name: nexora-demo-commerce
+  display_name: Nexora Demo Commerce
+  environment: local
+  repository: https://github.com/REPLACE_WITH_OWNER/nexora-demo-commerce
+  runtime:
+    language: python
+    framework: fastapi
+    port: 8000
+  observability:
+    metrics_path: /metrics
+    health_path: /health
+    otel_service_name: nexora-demo-commerce
+  ownership:
+    team: demo
