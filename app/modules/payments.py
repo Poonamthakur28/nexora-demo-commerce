@@ -1,8 +1,11 @@
 import time
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+
 from app.core.faults import is_enabled
 from app.core.metrics import PAYMENT_FAILURES
+
 router = APIRouter(prefix="/payments", tags=["payments"])
 
 class ChargeRequest(BaseModel):

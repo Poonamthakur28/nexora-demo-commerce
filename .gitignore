@@ -6,3 +6,7 @@ data/
 .pytest_cache/
 .coverage
 htmlcov/
+artifacts/
+coverage.xml
+.ruff_cache/
+bandit.json

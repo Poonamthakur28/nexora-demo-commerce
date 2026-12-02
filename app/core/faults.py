@@ -1,5 +1,13 @@
 from threading import Lock
-SCENARIOS = {"tax_null", "inventory_keyerror", "db_session_leak", "payment_timeout"}
+
+SCENARIOS = {
+    "tax_null",
+    "inventory_keyerror",
+    "db_session_leak",
+    "payment_timeout",
+    "auth_bypass",
+    "slow_order_processing",
+}
 _enabled = set()
 _lock = Lock()
 

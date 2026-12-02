@@ -1,7 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.db.database import Base
+
 
 class Product(Base):
     __tablename__ = "products"
@@ -26,4 +29,4 @@ class Order(Base):
     tax: Mapped[float] = mapped_column(Float)
     total: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),
-                                                  default=lambda: datetime.now(timezone.utc))
+                                                  default=lambda: datetime.now(UTC))

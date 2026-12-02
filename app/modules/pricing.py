@@ -1,4 +1,5 @@
 from app.core.faults import is_enabled
+
 TAX_RATE = 0.08
 
 def calculate_tax(subtotal: float) -> float:

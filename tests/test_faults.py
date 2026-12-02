@@ -50,3 +50,23 @@ def test_payment_timeout_reproduces_504(client):
         assert response.status_code == 504
     finally:
         disable("payment_timeout")
+
+
+def test_db_session_leak_requires_enable(client):
+    """Leak endpoint must refuse to hold connections unless the scenario is enabled."""
+    disabled = client.get("/admin/diagnostics/db-leak")
+    assert disabled.status_code == 400
+    assert "not enabled" in disabled.json()["detail"]
+
+
+def test_db_session_leak_holds_connection_when_enabled(client):
+    enable("db_session_leak")
+    try:
+        before = client.get("/admin/diagnostics").json()["db_leak_holds"]
+        response = client.get("/admin/diagnostics/db-leak")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["held_connections"] == before + 1
+        assert body["scenario"] == "db_session_leak"
+    finally:
+        disable("db_session_leak")

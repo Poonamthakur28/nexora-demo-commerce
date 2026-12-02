@@ -1,0 +1,13 @@
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+  "E501",  # line length handled separately for demo readability
+  "B008",  # FastAPI Depends() in defaults is intentional
+]
+
+[lint.per-file-ignores]
+"scripts/**" = ["E402"]  # sys.path bootstrap before local imports
+"tests/**" = ["I001"]

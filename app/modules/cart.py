@@ -1,9 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+
+from app.core.faults import is_enabled
+from app.core.metrics import INVENTORY_FAILURES
 from app.db.database import get_db
 from app.db.models import CartItem, Product
-from app.core.faults import is_enabled
+
 router = APIRouter(prefix="/cart", tags=["cart"])
 
 class AddItem(BaseModel):
@@ -25,7 +28,11 @@ def add_item(body: AddItem, db: Session = Depends(get_db)):
     if is_enabled("inventory_keyerror") and body.product_id == "sku-missing-stock":
         # Intentional bug: missing stock-map key raises KeyError.
         stock_map = {"sku-coffee": product.stock}
-        available = stock_map[body.product_id]
+        try:
+            available = stock_map[body.product_id]
+        except KeyError:
+            INVENTORY_FAILURES.labels("keyerror").inc()
+            raise
     else:
         available = product.stock
     if available < body.quantity:
