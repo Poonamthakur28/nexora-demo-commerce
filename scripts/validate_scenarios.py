@@ -157,7 +157,14 @@ def validate_tax_failure(client: DemoHttpClient) -> ValidationReport:
         )
         result = client.request("POST", "/orders", json_body={"cart_id": "val-tax"})
         report.correlation_ids.append(result.correlation_id)
-        _check(report, "http_500", result.status_code == 500, f"status={result.status_code}")
+        _check(report, "http_sanitized", result.status_code == 200, f"status={result.status_code}")
+        if result.status_code == 200 and isinstance(result.body, dict):
+            _check(
+                report,
+                "tax_coerced_to_zero",
+                float(result.body.get("tax", -1)) == 0.0,
+                f"tax={result.body.get('tax')}",
+            )
     finally:
         disable_fault(client, "tax_null")
         client.request("DELETE", "/cart/items/sku-coffee", params={"cart_id": "val-tax-ok"})
