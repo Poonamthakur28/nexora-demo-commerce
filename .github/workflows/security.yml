@@ -47,7 +47,9 @@ jobs:
 
       - name: Static analysis (bandit)
         run: |
-          python -m bandit -r app -x tests -f json -o artifacts/security/bandit.json
+          # Apply the same medium+ severity threshold (-ll) to JSON and console scans
+          # so low-severity findings do not fail the job before the filtered report.
+          python -m bandit -r app -x tests -ll -f json -o artifacts/security/bandit.json
           python -m bandit -r app -x tests -ll
 
       - name: Secret pattern scan

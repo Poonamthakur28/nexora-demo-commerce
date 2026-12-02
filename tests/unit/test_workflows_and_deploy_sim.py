@@ -38,6 +38,21 @@ def test_actions_are_sha_pinned():
             assert all(c in "0123456789abcdef" for c in pin.lower())
 
 
+def test_security_bandit_uses_consistent_severity_threshold():
+    """Both bandit invocations must use -ll so JSON export cannot fail on lows alone."""
+    text = (WORKFLOWS / "security.yml").read_text(encoding="utf-8")
+    bandit_lines = [
+        line.strip()
+        for line in text.splitlines()
+        if "bandit -r" in line and not line.strip().startswith("#")
+    ]
+    assert len(bandit_lines) >= 2
+    for line in bandit_lines:
+        assert "-ll" in line
+        assert "|| true" not in line
+        assert "||true" not in line
+
+
 def test_deployment_success_scenario(tmp_path, monkeypatch):
     monkeypatch.setenv("DEPLOY_ARTIFACT_DIR", str(tmp_path))
     monkeypatch.setenv("APP_VERSION", "1.0.0-test")
