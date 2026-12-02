@@ -49,7 +49,7 @@ python scripts/simulate_incident.py --scenario recovery --duration 10
 | T+ | Event | Evidence |
 |---|---|---|
 | 0s | Enable `tax_null` | Admin fault API |
-| 0–N | Create order / checkout | **500** from `TypeError` in tax math |
+| 0–N | Create order / checkout | **main:** **500** from `TypeError`; **bugfix/tax-calculation:** **200** with `tax=0.0` |
 | End | Disable fault | Order create returns 200 |
 
 ## E. Slow Order Processing

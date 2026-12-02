@@ -30,7 +30,9 @@ def test_simulate_tax_failure_and_recovery(client):
         transport=client,
         cleanup=True,
     )
-    assert failing.requests[0].status_code == 500
+    # Remediated on bugfix/tax-calculation: null tax is sanitized (200).
+    # Main still reproduces HTTP 500 via tests/test_faults.py::test_tax_fault_reproduces_500.
+    assert failing.requests[0].status_code == 200
 
     recovered = run_incident(
         "recovery",
