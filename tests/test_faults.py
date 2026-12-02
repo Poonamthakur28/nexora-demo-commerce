@@ -15,6 +15,7 @@ def test_normal_order_flow(client):
 
 
 def test_tax_fault_reproduces_500(client):
+    # On bugfix/tax-calculation, null tax injection is sanitized (no longer 500).
     enable("tax_null")
     try:
         client.delete("/cart/items/sku-coffee")
@@ -23,7 +24,8 @@ def test_tax_fault_reproduces_500(client):
             json={"product_id": "sku-coffee", "quantity": 1},
         )
         response = client.post("/orders", json={"cart_id": "default"})
-        assert response.status_code == 500
+        assert response.status_code == 200
+        assert response.json()["tax"] == 0.0
     finally:
         disable("tax_null")
 
