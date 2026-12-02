@@ -19,6 +19,15 @@ router = APIRouter(prefix="/checkout", tags=["checkout"])
 class CheckoutRequest(BaseModel):
     cart_id: str = "default"
     customer_email: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+def _validate_email(email: str | None) -> None:
+    if email is None or email == "":
+        return
+    if "@" not in email or "." not in email.split("@")[-1]:
+        ORDER_FAILURES.labels("invalid_email").inc()
+        raise HTTPException(400, "customer_email is invalid")
 
 
 def _validate_cart_items(items: list[CartItem]) -> None:
@@ -54,12 +63,36 @@ def _price_cart(items: list[CartItem]) -> tuple[float, float, float, list[dict]]
     return subtotal, tax, total, line_items
 
 
+def build_order_summary(
+    *,
+    cart_id: str,
+    line_items: list[dict],
+    subtotal: float,
+    tax: float,
+    total: float,
+    customer_email: str | None = None,
+    notes: str | None = None,
+) -> dict:
+    """Build a stable checkout summary payload for preview and commit responses."""
+    return {
+        "cart_id": cart_id,
+        "customer_email": customer_email,
+        "notes": notes,
+        "item_count": len(line_items),
+        "line_items": line_items,
+        "subtotal": subtotal,
+        "tax": tax,
+        "total": total,
+    }
+
+
 @router.post("")
 def checkout(body: CheckoutRequest, db: Session = Depends(get_db)):
     started = time.perf_counter()
     items = db.query(CartItem).filter_by(cart_id=body.cart_id).all()
     DB_QUERY_DURATION.labels("checkout_load_cart").observe(time.perf_counter() - started)
 
+    _validate_email(body.customer_email)
     _validate_cart_items(items)
     subtotal, tax, total, line_items = _price_cart(items)
 
@@ -82,29 +115,32 @@ def checkout(body: CheckoutRequest, db: Session = Depends(get_db)):
         "checkout completed",
         extra={"order_id": order.id, "endpoint": "/checkout", "operation": "checkout"},
     )
-    return {
-        "order_id": order.id,
-        "status": order.status,
-        "cart_id": body.cart_id,
-        "customer_email": body.customer_email,
-        "line_items": line_items,
-        "subtotal": subtotal,
-        "tax": tax,
-        "total": total,
-    }
+    summary = build_order_summary(
+        cart_id=body.cart_id,
+        line_items=line_items,
+        subtotal=subtotal,
+        tax=tax,
+        total=total,
+        customer_email=body.customer_email,
+        notes=body.notes,
+    )
+    return {"order_id": order.id, "status": order.status, **summary}
 
 
 @router.post("/preview")
 def preview_checkout(body: CheckoutRequest, db: Session = Depends(get_db)):
     """Validate and price the cart without mutating inventory or creating an order."""
     items = db.query(CartItem).filter_by(cart_id=body.cart_id).all()
+    _validate_email(body.customer_email)
     _validate_cart_items(items)
     subtotal, tax, total, line_items = _price_cart(items)
-    return {
-        "cart_id": body.cart_id,
-        "line_items": line_items,
-        "subtotal": subtotal,
-        "tax": tax,
-        "total": total,
-        "mutable": False,
-    }
+    summary = build_order_summary(
+        cart_id=body.cart_id,
+        line_items=line_items,
+        subtotal=subtotal,
+        tax=tax,
+        total=total,
+        customer_email=body.customer_email,
+        notes=body.notes,
+    )
+    return {**summary, "mutable": False}
