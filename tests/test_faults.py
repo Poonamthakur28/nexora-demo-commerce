@@ -41,13 +41,15 @@ def test_inventory_fault_reproduces_500(client):
 
 
 def test_payment_timeout_reproduces_504(client):
+    # On bugfix/payment-timeout, bounded retries authorize instead of returning 504.
     enable("payment_timeout")
     try:
         response = client.post(
             "/payments/charge",
-            json={"order_id": "test", "amount": 10},
+            json={"order_id": "test", "amount": 10, "idempotency_key": "idem-test"},
         )
-        assert response.status_code == 504
+        assert response.status_code == 200
+        assert response.json()["status"] == "authorized"
     finally:
         disable("payment_timeout")
 
