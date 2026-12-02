@@ -15,7 +15,8 @@ def test_simulate_payment_timeout_bounded(client):
     )
     assert report.cleaned_up is True
     assert 1 <= len(report.requests) <= 2
-    assert all(r.status_code == 504 for r in report.requests)
+    # Remediated path: bounded retries authorize (200). Main still asserts 504.
+    assert all(r.status_code == 200 for r in report.requests)
     # Fault must be disabled after cleanup.
     healthy = client.post("/payments/charge", json={"order_id": "after", "amount": 1})
     assert healthy.status_code == 200

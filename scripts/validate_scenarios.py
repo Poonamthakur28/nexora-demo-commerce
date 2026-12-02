@@ -88,12 +88,25 @@ def validate_payment_timeout(client: DemoHttpClient) -> ValidationReport:
             "POST", "/payments/charge", json_body={"order_id": "val-pay", "amount": 3}
         )
         report.correlation_ids.append(result.correlation_id)
-        _check(report, "http_504", result.status_code == 504, f"status={result.status_code}")
+        _check(
+            report,
+            "http_authorized_after_retries",
+            result.status_code == 200,
+            f"status={result.status_code}",
+        )
+        if result.status_code == 200 and isinstance(result.body, dict):
+            _check(
+                report,
+                "authorized_status",
+                result.body.get("status") == "authorized",
+                f"body={result.body}",
+            )
         _check(report, "correlation_id", bool(result.correlation_id), result.correlation_id)
         after = parse_metrics(_read_metrics_text(client))
         pay_delta = metric_sum(after, "commerce_payment_failures_total") - metric_sum(
             before, "commerce_payment_failures_total"
         )
+        # Intermediate retry attempts still increment the failure counter before success.
         _check(report, "payment_failure_metric", pay_delta >= 1, f"delta={pay_delta}")
     finally:
         disable_fault(client, "payment_timeout")

@@ -54,7 +54,7 @@ When OTel packages or endpoint are absent, the app runs normally with metrics + 
 
 | Scenario | HTTP | Metrics | Notes |
 |---|---|---|---|
-| payment_timeout | 504 | payment_failures, latency | Simulated dependency timeout |
+| payment_timeout | main: 504 / bugfix: 200 after retries | payment_failures, latency | Simulated dependency timeout; remediated path authorizes |
 | inventory_failure | 500 | inventory_failures, http_errors | KeyError on missing stock map key |
 | database_leak | 200 on leak call | db_connections_held | Requires fault enabled; restart to free |
 | tax_failure | 500 | http_errors | Null subtotal TypeError |

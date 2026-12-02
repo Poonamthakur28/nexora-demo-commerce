@@ -18,9 +18,9 @@ python scripts/simulate_incident.py --scenario recovery --duration 10
 | T+ | Event | Evidence |
 |---|---|---|
 | 0s | Enable `payment_timeout` | `PUT /admin/faults/payment_timeout` |
-| 0–N | Charge traffic | `POST /payments/charge` → **504** |
-| 0–N | Metrics | `commerce_payment_failures_total` ↑; latency histogram ↑ |
-| 0–N | Logs / traces | JSON error path; OTel spans when exporter configured |
+| 0–N | Charge traffic | **main:** `POST /payments/charge` → **504**; **bugfix/payment-timeout:** retries then **200 authorized** |
+| 0–N | Metrics | `commerce_payment_failures_total` ↑ on intermediate attempts; latency histogram ↑ |
+| 0–N | Logs / traces | Retry logs / OTel spans when exporter configured |
 | End | Cleanup disables fault | Healthy charge returns 200 |
 | Recovery | `recovery` scenario | Normal browse/checkout/payment succeed |
 
