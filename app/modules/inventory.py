@@ -18,6 +18,34 @@ class StockUpdate(BaseModel):
     quantity: int = Field(ge=0)
 
 
+class StockValidateRequest(BaseModel):
+    product_id: str
+    quantity: int = Field(gt=0)
+
+
+def validate_stock_availability(product: Product | None, quantity: int) -> int:
+    """Return available stock or raise HTTP errors for missing/insufficient inventory."""
+    if product is None:
+        INVENTORY_FAILURES.labels("validate_missing").inc()
+        raise HTTPException(404, "product not found")
+    if product.stock < quantity:
+        INVENTORY_FAILURES.labels("validate_insufficient").inc()
+        raise HTTPException(409, "insufficient inventory")
+    return product.stock
+
+
+@router.post("/validate")
+def validate_stock(body: StockValidateRequest, db: Session = Depends(get_db)):
+    product = db.get(Product, body.product_id)
+    available = validate_stock_availability(product, body.quantity)
+    return {
+        "product_id": body.product_id,
+        "requested": body.quantity,
+        "available": available,
+        "ok": True,
+    }
+
+
 @router.get("/{product_id}")
 def get_stock(product_id: str, db: Session = Depends(get_db)):
     started = time.perf_counter()
