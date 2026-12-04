@@ -33,10 +33,40 @@ def disable_fault(scenario: str):
     disable(scenario)
     return {"scenario": scenario, "enabled": False}
 
+def _pool_snapshot() -> dict:
+    from app.db.database import engine
+
+    pool = engine.pool
+    snapshot = {
+        "pool_class": pool.__class__.__name__,
+        "held_demo_connections": len(_held_connections),
+    }
+    for attr in ("size", "checkedin", "checkedout", "overflow"):
+        method = getattr(pool, attr, None)
+        if callable(method):
+            try:
+                snapshot[attr] = method()
+            except Exception:
+                snapshot[attr] = None
+    return snapshot
+
+
 @router.get("/diagnostics")
 def diagnostics():
     guard()
-    return {"enabled_faults": list_enabled(), "db_leak_holds": len(_held_connections)}
+    return {
+        "enabled_faults": list_enabled(),
+        "db_leak_holds": len(_held_connections),
+        "pool": _pool_snapshot(),
+    }
+
+
+@router.get("/diagnostics/db-pool")
+def db_pool():
+    """Read-only pool diagnostics for deployment-risk / RCA demos."""
+    guard()
+    return {"pool": _pool_snapshot(), "note": "local demo diagnostics only"}
+
 
 @router.get("/diagnostics/db-leak")
 def db_leak():
@@ -56,5 +86,6 @@ def db_leak():
     return {
         "held_connections": len(_held_connections),
         "scenario": "db_session_leak",
+        "pool": _pool_snapshot(),
         "note": "restart process to release",
     }

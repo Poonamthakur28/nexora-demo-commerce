@@ -27,6 +27,11 @@ class Base(DeclarativeBase):
     pass
 
 def get_db():
+    """Request-scoped session. Always closes in finally to avoid connection leaks.
+
+    The intentional db_session_leak demo bypasses this helper and holds raw
+    engine connections in app.modules.admin for RCA evidence only.
+    """
     db = SessionLocal()
     try:
         yield db
