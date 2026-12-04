@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.faults import is_enabled
-from app.core.metrics import DB_QUERY_DURATION, ORDER_FAILURES, ORDERS
+from app.core.metrics import DB_QUERY_DURATION, ORDER_FAILURES, ORDER_QUERY_COUNT, ORDERS
 from app.db.database import get_db
 from app.db.models import CartItem, Order, Product
 from app.modules.pricing import calculate_total
@@ -27,6 +27,7 @@ def _load_cart_items(db: Session, cart_id: str) -> list[CartItem]:
         started = time.perf_counter()
         bare_items = db.query(CartItem).filter_by(cart_id=cart_id).all()
         DB_QUERY_DURATION.labels("order_cart_ids").observe(time.perf_counter() - started)
+        ORDER_QUERY_COUNT.labels("nplus1").inc()
         hydrated: list[CartItem] = []
         for item in bare_items:
             # Simulate per-item round-trip latency for demo observability.
@@ -36,6 +37,7 @@ def _load_cart_items(db: Session, cart_id: str) -> list[CartItem]:
             DB_QUERY_DURATION.labels("order_product_nplus1").observe(
                 time.perf_counter() - q_started
             )
+            ORDER_QUERY_COUNT.labels("nplus1").inc()
             if product is None:
                 ORDER_FAILURES.labels("missing_product").inc()
                 raise HTTPException(500, f"product missing for cart item {item.product_id}")
@@ -51,6 +53,7 @@ def _load_cart_items(db: Session, cart_id: str) -> list[CartItem]:
         .all()
     )
     DB_QUERY_DURATION.labels("order_cart_joined").observe(time.perf_counter() - started)
+    ORDER_QUERY_COUNT.labels("joined").inc()
     return items
 
 

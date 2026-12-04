@@ -27,6 +27,11 @@ ORDER_FAILURES = Counter(
     "Order processing failures",
     ["reason"],
 )
+ORDER_QUERY_COUNT = Counter(
+    "commerce_order_db_queries_total",
+    "Database queries executed while creating an order",
+    ["mode"],
+)
 PAYMENT_FAILURES = Counter("commerce_payment_failures_total", "Payment failures")
 INVENTORY_FAILURES = Counter(
     "commerce_inventory_failures_total",
